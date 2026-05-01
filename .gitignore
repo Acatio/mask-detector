@@ -1,0 +1,25 @@
+# Entornos virtuales
+venv/
+.env/
+ENV/
+
+# Cache de Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Archivos de entorno o configuración local
+*.env
+*.ini
+
+# Archivos de logs
+*.log
+
+# Carpetas de IDEs
+.vscode/
+.idea/
+
+# Archivos de build
+build/
+dist/
+*.egg-info/
