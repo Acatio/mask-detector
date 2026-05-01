@@ -32,7 +32,7 @@ interface IModel {
 }
 
 interface IDetector {
-  +detect(face_image) : DetectionResult
+  +detect(face_imageb, box : tuple) : DetectionResult
 }
 
 ' =========================
@@ -140,7 +140,7 @@ class MaskDetector {
   -model : IModel
   -preprocessor : IImageProcessor
   +MaskDetector(model, preprocessor)
-  +detect(face_image) : DetectionResult
+  +detect(face_image, bbox : tuple) : DetectionResult
 }
 
 IDetector <|.. MaskDetector
