@@ -1,0 +1,187 @@
+@startuml
+
+' =========================
+' DTOs (Data Transfer Objects)
+' =========================
+class DetectionResult {
+  +bbox : tuple
+  +label : string
+  +confidence : float
+}
+
+' =========================
+' INTERFACES (SOLID)
+' =========================
+interface IDataLoader {
+  +load_data() : list
+}
+
+interface IImageProcessor {
+  +process(image) : image
+}
+
+interface IFaceDetector {
+  +detect_faces(frame) : list
+}
+
+interface IModel {
+  +train(data)
+  +predict(image) : array
+  +save(path : string)
+  +load(path : string)
+}
+
+interface IDetector {
+  +detect(face_image) : DetectionResult
+}
+
+' =========================
+' DATA LAYER
+' =========================
+class DatasetLoader {
+  -dataset_path : string
+  -classes : list
+  +DatasetLoader(path : string)
+  +load_data() : list
+  +get_classes() : list
+}
+
+class CustomImageLoader {
+  -image_paths : list
+  +CustomImageLoader(paths : list)
+  +load_data() : list
+}
+
+IDataLoader <|.. DatasetLoader
+IDataLoader <|.. CustomImageLoader
+
+' =========================
+' PREPROCESSING & DETECTION
+' =========================
+class ImagePreprocessor {
+  -target_size : tuple
+  -normalize_factor : float
+  
+  +ImagePreprocessor(size : tuple)
+  +process(image) : image
+  
+  -resize(image) : image
+  -normalize(image) : image
+  -denoise(image) : image
+  -adjust_brightness(image, value : float) : image
+  -adjust_contrast(image, value : float) : image
+  -augment(image) : image
+  -convert_format(image, format : string) : image
+}
+
+IImageProcessor <|.. ImagePreprocessor
+
+class OpenCVFaceDetector {
+  -cascade_classifier
+  +OpenCVFaceDetector(cascade_path : string)
+  +detect_faces(frame) : list
+}
+
+IFaceDetector <|.. OpenCVFaceDetector
+
+' =========================
+' MODEL LAYER
+' =========================
+class ModelBuilder {
+  -input_shape : tuple
+  -num_classes : int
+  +build_transfer_learning_model()
+  -get_base_mobilenet_v2()
+}
+
+class CNNModel {
+  -model
+  -history
+  +CNNModel()
+  +train(data)
+  +predict(image) : array
+  +save(path : string)
+  +load(path : string)
+}
+
+IModel <|.. CNNModel
+CNNModel ..> ModelBuilder : uses to build
+
+' =========================
+' TRAINING
+' =========================
+class ModelTrainer {
+  -model : IModel
+  -data_loader : IDataLoader
+  -preprocessor : IImageProcessor
+  +ModelTrainer(model, loader, preprocessor)
+  +train_model()
+  +validate_model()
+  -split_data()
+}
+
+class MetricsLogger {
+  -accuracy : float
+  -loss : float
+  +log_accuracy(value : float)
+  +log_loss(value : float)
+  +get_metrics() : dict
+}
+
+ModelTrainer --> IModel
+ModelTrainer --> IDataLoader
+ModelTrainer --> IImageProcessor
+ModelTrainer --> MetricsLogger
+
+' =========================
+' INFERENCE (MASK DETECTION)
+' =========================
+class MaskDetector {
+  -model : IModel
+  -preprocessor : IImageProcessor
+  +MaskDetector(model, preprocessor)
+  +detect(face_image) : DetectionResult
+}
+
+IDetector <|.. MaskDetector
+MaskDetector --> IModel
+MaskDetector --> IImageProcessor
+MaskDetector ..> DetectionResult : creates
+
+' =========================
+' INPUT & UI LAYER
+' =========================
+class CameraHandler {
+  -camera_id : int
+  -frame_width : int
+  -frame_height : int
+  +CameraHandler(id : int)
+  +start_camera()
+  +get_frame() : image
+  +release()
+}
+
+class Visualizer {
+  +draw_results(frame, results : list) : image
+  +show(window_name : string, frame)
+}
+
+' =========================
+' ORCHESTRATION (APP CONTROL)
+' =========================
+class AppController {
+  -camera : CameraHandler
+  -face_detector : IFaceDetector
+  -mask_detector : IDetector
+  -visualizer : Visualizer
+  
+  +AppController(camera, face_detector, mask_detector, visualizer)
+  +run()
+}
+
+AppController --> CameraHandler
+AppController --> IFaceDetector
+AppController --> IDetector
+AppController --> Visualizer
+
+@enduml

@@ -1,0 +1,78 @@
+@startuml
+skinparam style strictuml
+skinparam classAttributeIconSize 0
+
+' Ocultamos atributos y métodos para enfocarnos en la arquitectura
+hide members
+
+package "core" {
+  class DetectionResult
+  interface IDataLoader
+  interface IImageProcessor
+  interface IFaceDetector
+  interface IModel
+  interface IDetector
+}
+
+package "data" {
+  class DatasetLoader
+  class CustomImageLoader
+}
+
+IDataLoader <|.. DatasetLoader
+IDataLoader <|.. CustomImageLoader
+
+package "vision" {
+  class ImagePreprocessor
+  class OpenCVFaceDetector
+}
+
+IImageProcessor <|.. ImagePreprocessor
+IFaceDetector <|.. OpenCVFaceDetector
+
+package "models" {
+  class ModelBuilder
+  class CNNModel
+}
+
+IModel <|.. CNNModel
+CNNModel ..> ModelBuilder : usa para construir
+
+package "training" {
+  class ModelTrainer
+  class MetricsLogger
+}
+
+ModelTrainer --> IModel
+ModelTrainer --> IDataLoader
+ModelTrainer --> IImageProcessor
+ModelTrainer --> MetricsLogger
+
+package "inference" {
+  class MaskDetector
+}
+
+IDetector <|.. MaskDetector
+MaskDetector --> IModel
+MaskDetector --> IImageProcessor
+MaskDetector ..> DetectionResult : crea
+
+package "input" {
+  class CameraHandler
+  class ImageInput
+}
+
+package "ui" {
+  class Visualizer
+}
+
+package "app" {
+  class AppController
+}
+
+AppController --> CameraHandler
+AppController --> IFaceDetector
+AppController --> IDetector
+AppController --> Visualizer
+
+@enduml

@@ -1,0 +1,36 @@
+src/
+│
+├── main.py                         # Punto de entrada de la aplicación
+│
+├── core/                           # NUEVO: Lógica compartida, abstracciones y DTOs
+│   ├── interfaces.py               # Contiene IDataLoader, IImageProcessor, IModel, etc.
+│   └── dtos.py                     # Contiene la clase DetectionResult
+│
+├── data/                           # Capa de acceso a datos
+│   ├── dataset_loader.py
+│   └── custom_image_loader.py
+│
+├── vision/                         # MODIFICADO: Agrupa todo el procesamiento de imágenes
+│   ├── face_detector.py            # NUEVO: Implementa OpenCVFaceDetector (extrae rostros)
+│   └── image_preprocessor.py       # Solo prepara el recorte (resize, normalize)
+│
+├── models/                         # Capa del modelo de Deep Learning
+│   ├── model_builder.py            # MODIFICADO: Reemplaza a mobilenet_wrapper (Patrón Builder)
+│   └── cnn_model.py
+│
+├── training/                       # Lógica de entrenamiento
+│   ├── trainer.py
+│   └── metrics.py
+│
+├── inference/                      # Lógica de predicción
+│   └── mask_detector.py
+│
+├── input/                          # Capa de entrada de video/imágenes
+│   ├── camera_handler.py
+│   └── image_input.py
+│
+├── ui/                             # NUEVO: Capa de presentación (Visualización)
+│   └── visualizer.py               # Dibuja las cajas delimitadoras y etiquetas en el frame
+│
+└── app/                            # NUEVO: Capa de orquestación
+    └── app_controller.py           # Coordina Input -> Vision -> Inference -> UI

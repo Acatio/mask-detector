@@ -1,0 +1,51 @@
+@startuml
+skinparam style strictuml
+skinparam ActivityBackgroundColor #3b3f46
+skinparam ActivityBorderColor #a9b0bd
+skinparam ActivityFontColor white
+skinparam ArrowColor white
+skinparam ActivityDiamondBackgroundColor #3b3f46
+skinparam ActivityDiamondBorderColor #a9b0bd
+skinparam ActivityDiamondFontColor white
+
+title Flujo de Detección en Tiempo Real (Inferencia)
+
+start
+
+:Iniciar Cámara / Cargar Video\n(CameraHandler);
+
+repeat
+  :Capturar Frame Original;
+  
+  :Detectar Rostros en Frame\n(FaceDetector);
+  
+  if (¿Se encontraron rostros?) then (Sí)
+    
+    partition "Procesamiento por cada Rostro" {
+      :Extraer región facial (Recorte);
+      
+      :Preprocesar Rostro\n(ImagePreprocessor.process);
+      note right
+        Aquí se abstrae:
+        - Conversión RGB
+        - Redimensionamiento (224x224)
+        - Normalización y filtros
+      end note
+      
+      :Clasificar Cubrebocas\n(MaskDetector / CNN);
+      
+      :Generar Resultado\n(Etiqueta y Confianza);
+    }
+    
+  else (No)
+    note right: Frame sin rostros\npasa directo a UI
+  endif
+
+  :Dibujar Cajas y Etiquetas en Frame\n(Visualizer);
+  
+  :Mostrar Frame en Pantalla;
+
+repeat while (¿Sistema activo?) is (Sí)
+
+stop
+@enduml
