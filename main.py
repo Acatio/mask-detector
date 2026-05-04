@@ -1,13 +1,15 @@
 from src.input.camera_handler import CameraHandler
 from src.ui.visualizer import Visualizer
-from src.core.dtos import BoundingBox, DetectionResult
+from src.vision.face_detector import OpenCVFaceDetector
+from src.core.dtos import DetectionResult
 
 def main():
     print("--- Iniciando Sistema de Detección ---")
 
-    # 1. Instanciar nuestros módulos
+    # 1. Instanciar nuestros módulos (¡Ahora incluimos la IA de visión!)
     camera = CameraHandler(camera_id=0)
     visualizer = Visualizer()
+    face_detector = OpenCVFaceDetector()
 
     # 2. Encender el hardware
     if not camera.start_camera():
@@ -24,30 +26,32 @@ def main():
             if frame is None:
                 continue
 
-            # B) Simular IA (Dato Falso)
-            # Como aún no conectamos la red neuronal, creamos un DTO "fake"
-            # para probar que el Visualizer sabe cómo dibujar nuestras clases.
-            caja_falsa = BoundingBox(x=150, y=100, width=250, height=250)
-            resultado_falso = DetectionResult(
-                bbox=caja_falsa,
-                label="bien_colocado",
-                confidence=0.99
-            )
+            # B) Detección de Rostros Real
+            # El detector nos devuelve una lista de objetos BoundingBox
+            rostros_detectados = face_detector.detect_faces(frame)
 
-            # C) Procesar los gráficos
-            # Le pasamos el frame y una lista con nuestro resultado falso
-            frame_dibujado = visualizer.draw_results(frame, [resultado_falso])
+            # C) Empaquetado temporal
+            # Como aún no tenemos la red neuronal (MaskDetector) para clasificar
+            # el cubrebocas, creamos DetectionResults temporales asumiendo
+            # que todo es "ausente" (para que pinte el cuadro en rojo).
+            resultados = []
+            for bbox in rostros_detectados:
+                resultado_temporal = DetectionResult(
+                    bbox=bbox,
+                    label="ausente",  # Etiqueta temporal
+                    confidence=1.0    # Certeza inventada del 100% por ahora
+                )
+                resultados.append(resultado_temporal)
 
-            # D) Mostrar en pantalla
-            # Si show() devuelve False (se presionó 'q'), rompemos el ciclo
-            if not visualizer.show("Prueba de Arquitectura", frame_dibujado):
+            # D) Procesar los gráficos y Mostrar
+            frame_dibujado = visualizer.draw_results(frame, resultados)
+
+            if not visualizer.show("Detector de Rostros Activo", frame_dibujado):
                 break
 
     except KeyboardInterrupt:
-        # Esto atrapa si presionas Ctrl+C en la terminal
         print("\n[INFO] Ejecución interrumpida desde la consola.")
     finally:
-        # 4. Liberar Recursos (¡Vital para no bloquear tu cámara!)
         camera.release()
         print("--- Sistema apagado correctamente ---")
 
