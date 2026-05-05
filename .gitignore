@@ -27,3 +27,9 @@ dist/
 dataset/
 *.jpg
 *.png
+# Modelos entrenados (TensorFlow / Keras / PyTorch)
+*.h5
+*.keras
+*.pt
+*.pth
+*.onnx
