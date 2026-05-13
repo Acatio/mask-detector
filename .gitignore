@@ -33,3 +33,12 @@ dataset/
 *.pt
 *.pth
 *.onnx
+# Caché de Python
+__pycache__/
+*.pyc
+
+# Modelos de IA y pesos binarios
+src/models/weights/
+*.h5
+*.caffemodel
+*.prototxt
