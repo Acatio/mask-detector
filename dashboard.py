@@ -1,3 +1,4 @@
+import sys
 import time
 import cv2
 import winsound
@@ -5,6 +6,10 @@ import customtkinter as ctk
 from pathlib import Path
 from tkinter import filedialog
 from PIL import Image, ImageTk
+
+PROJECT_ROOT = Path(__file__).resolve().parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.vision.dnn_detector import OpenCVDNNDetector
 from src.models.mask_classifier import MaskClassifier
@@ -67,8 +72,18 @@ class App(ctk.CTk):
         )
         self.btn_video.grid(row=1, column=0, pady=(0, 24), padx=16)
 
+        self.btn_stop = ctk.CTkButton(
+            left_frame,
+            text="Detener Fuente",
+            width=220,
+            height=60,
+            command=self.stop_source,
+            state="disabled",
+        )
+        self.btn_stop.grid(row=2, column=0, pady=(0, 24), padx=16)
+
         fps_frame = ctk.CTkFrame(left_frame, corner_radius=12)
-        fps_frame.grid(row=2, column=0, padx=16, pady=(0, 16), sticky="ew")
+        fps_frame.grid(row=3, column=0, padx=16, pady=(0, 16), sticky="ew")
         fps_frame.grid_columnconfigure(0, weight=1)
         self.fps_label = ctk.CTkLabel(
             fps_frame,
@@ -150,6 +165,9 @@ class App(ctk.CTk):
             self.open_video_source(file_path)
 
     def open_video_source(self, source):
+        if self.cap is not None and self.cap.isOpened() and source == self.video_source:
+            return
+
         if self._after_id is not None:
             self.after_cancel(self._after_id)
             self._after_id = None
@@ -160,8 +178,14 @@ class App(ctk.CTk):
 
         self.cap = cv2.VideoCapture(source)
         if not self.cap.isOpened():
-            self.video_label.configure(text="No se pudo abrir la fuente de video")
+            self.video_label.configure(text="No se pudo abrir la fuente de video", image=None)
+            self.cap = None
             return
+
+        self.video_source = source
+        self.btn_camera.configure(state="disabled")
+        self.btn_video.configure(state="disabled")
+        self.btn_stop.configure(state="normal")
 
         self.last_frame_time = None
         self.fps_value = 0.0
@@ -172,22 +196,26 @@ class App(ctk.CTk):
         if self.cap is None or not self.cap.isOpened():
             return
 
-        ret, frame = self.cap.read()
-        if not ret:
-            if self.cap is not None:
-                self.cap.release()
-            self.cap = None
-            self.video_label.configure(text="Fin de la fuente de video", image=None)
-            self._after_id = None
-            return
+        try:
+            ret, frame = self.cap.read()
+            if not ret or frame is None:
+                if self.cap is not None:
+                    self.cap.release()
+                self.cap = None
+                self.video_label.configure(text="Fin de la fuente de video", image=None)
+                self._after_id = None
+                return
 
-        frame = self._update_counters(frame)
-        self.video_image = self.convert_frame_to_image(frame)
-        self.video_label.configure(image=self.video_image, text="")
-        self.video_label.image = self.video_image
+            frame = self._update_counters(frame)
+            self.video_image = self.convert_frame_to_image(frame)
+            self.video_label.configure(image=self.video_image, text="")
+            self.video_label.image = self.video_image
 
-        self._update_fps()
-        self._after_id = self.after(15, self._update_frame)
+            self._update_fps()
+            self._after_id = self.after(15, self._update_frame)
+        except Exception as error:
+            self.stop_source()
+            self.video_label.configure(text=f"Error al reproducir video: {error}", image=None)
 
     def _update_fps(self):
         current_time = time.time()
@@ -198,12 +226,18 @@ class App(ctk.CTk):
         self.last_frame_time = current_time
         self.fps_label.configure(text=f"FPS: {self.fps_value:.1f}")
 
+    def _get_base_path(self):
+        if getattr(sys, "_MEIPASS", False):
+            return Path(sys._MEIPASS)
+        return Path(__file__).resolve().parent
+
     def _ensure_models(self):
         if self.detector is None:
             self.detector = OpenCVDNNDetector(min_confidence=0.5)
 
         if self.classifier is None:
-            model_path = str(self.project_root / "src" / "models" / "weights" / "mask_detector.h5")
+            base_path = self._get_base_path()
+            model_path = str(base_path / "src" / "models" / "weights" / "mask_detector.h5")
             self.classifier = MaskClassifier(model_path)
 
     def _update_counters(self, frame):
@@ -274,9 +308,24 @@ class App(ctk.CTk):
         self.counter_mal.configure(text=f"Mal Colocados: {self.mal_colocados}")
         self.counter_ausente.configure(text=f"Ausentes: {self.ausentes}")
 
-    def on_close(self):
+    def stop_source(self):
+        if self._after_id is not None:
+            self.after_cancel(self._after_id)
+            self._after_id = None
+
         if self.cap is not None:
             self.cap.release()
+            self.cap = None
+
+        self.video_source = None
+        self.video_image = None
+        self.video_label.configure(text="No hay fuente de video", image=None)
+        self.btn_camera.configure(state="normal")
+        self.btn_video.configure(state="normal")
+        self.btn_stop.configure(state="disabled")
+
+    def on_close(self):
+        self.stop_source()
         self.destroy()
 
 
