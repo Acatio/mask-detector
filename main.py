@@ -1,6 +1,6 @@
 from src.input.camera_handler import CameraHandler
 from src.ui.visualizer import Visualizer
-from src.vision.face_detector import OpenCVFaceDetector
+from src.vision.dnn_detector import OpenCVDNNDetector
 from src.models.mask_classifier import MaskClassifier
 from src.core.dtos import DetectionResult
 
@@ -10,7 +10,7 @@ def main():
     # 1. Instanciar todos los módulos de tu arquitectura
     camera = CameraHandler(camera_id=0)
     visualizer = Visualizer()
-    face_detector = OpenCVFaceDetector()
+    face_detector = OpenCVDNNDetector()
     
     # Aquí nuestro sistema carga la matriz matemática que entrenaste
     mask_classifier = MaskClassifier() 

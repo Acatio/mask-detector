@@ -2,7 +2,7 @@ import os
 import time
 import cv2
 from src.input.camera_handler import CameraHandler
-from src.vision.face_detector import OpenCVFaceDetector
+from src.vision.dnn_detector import OpenCVDNNDetector
 
 def main():
     print("--- Recolector de Dataset Manual ---")
@@ -16,7 +16,7 @@ def main():
     
     # 2. Instanciar módulos
     camera = CameraHandler(camera_id=0)
-    face_detector = OpenCVFaceDetector()
+    face_detector = OpenCVDNNDetector()
     
     if not camera.start_camera():
         print("[ERROR] No se pudo iniciar la cámara.")
