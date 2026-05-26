@@ -1,5 +1,6 @@
 import time
 import cv2
+import winsound
 import customtkinter as ctk
 from pathlib import Path
 from tkinter import filedialog
@@ -29,6 +30,7 @@ class App(ctk.CTk):
         self.bien_colocados = 0
         self.mal_colocados = 0
         self.ausentes = 0
+        self.last_ausentes = 0
 
         self.detector = None
         self.classifier = None
@@ -245,7 +247,19 @@ class App(ctk.CTk):
 
         self._refresh_counter_labels()
         self._refresh_alert_panel()
+        if self.ausentes > self.last_ausentes:
+            self._play_alert_sound()
+        self.last_ausentes = self.ausentes
         return frame
+
+    def _play_alert_sound(self):
+        try:
+            winsound.Beep(1000, 120)
+        except Exception:
+            try:
+                winsound.MessageBeep(winsound.MB_ICONEXCLAMATION)
+            except Exception:
+                pass
 
     def _refresh_alert_panel(self):
         if self.ausentes > 0 or self.mal_colocados > 0:
